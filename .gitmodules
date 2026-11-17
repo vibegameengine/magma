@@ -1,0 +1,10 @@
+[submodule "gecko"]
+	path = gecko
+	url = https://github.com/vibegameengine/firefox.git
+	branch = vge/bedrock-runtime
+	shallow = true
+[submodule "v8"]
+	path = v8
+	url = https://github.com/vibegameengine/v8.git
+	branch = vge/bedrock-v8-15.7
+	shallow = true
