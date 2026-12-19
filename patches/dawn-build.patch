@@ -1,0 +1,64 @@
+diff --git a/scripts/dawn_component.gni b/scripts/dawn_component.gni
+index 1dd593a41..eab729750 100644
+--- a/scripts/dawn_component.gni
++++ b/scripts/dawn_component.gni
+@@ -162,6 +162,12 @@ template("dawn_component") {
+       complete_static_lib = true
+     }
+ 
++    if (dawn_complete_static_libs &&
++        filter_include(configs, [ "//build/config/compiler:thin_archive" ]) !=
++        []) {
++      configs -= [ "//build/config/compiler:thin_archive" ]
++    }
++
+     # Copy all variables except "configs", which has a default value
+     forward_variables_from(invoker, "*", [ "configs" ])
+     if (defined(invoker.configs)) {
+diff --git a/src/utils/BUILD.gn b/src/utils/BUILD.gn
+index d1a691185..940127ef1 100644
+--- a/src/utils/BUILD.gn
++++ b/src/utils/BUILD.gn
+@@ -35,6 +35,7 @@ import("../../scripts/dawn_overrides_with_defaults.gni")
+ import("//build_overrides/build.gni")
+ import("${dawn_root}/scripts/dawn_nocompile.gni")
+ 
++import("//build/config/clang/clang.gni")
+ import("//build/config/dcheck_always_on.gni")
+ import("//build/config/sanitizers/sanitizers.gni")
+ 
+@@ -357,7 +358,7 @@ config("utils_config") {
+     ":dawn_warnings",
+   ]
+ 
+-  if (is_clang && dawn_standalone && !is_wasm) {
++  if (is_clang && dawn_standalone && !is_wasm && clang_use_raw_ptr_plugin) {
+     configs += [ ":raw_ptr_check" ]
+   }
+ }
+diff --git a/third_party/directx-shader-compiler/BUILD.gn b/third_party/directx-shader-compiler/BUILD.gn
+index 0ea2beb0c..ccc865d62 100644
+--- a/third_party/directx-shader-compiler/BUILD.gn
++++ b/third_party/directx-shader-compiler/BUILD.gn
+@@ -472,6 +472,10 @@ cmake_configure_file("dxc-config-h") {
+ # manually.
+ use_libcxx_modules = false
+ 
++declare_args() {
++  dawn_dxc_atl_dir = ""
++}
++
+ config("common_config") {
+   warning_flags = []
+   if (is_clang) {
+@@ -539,6 +543,10 @@ config("common_config") {
+       "/Zc:__cplusplus",
+       "/Zc:sizedDealloc-",  # Disable sized allocation
+     ]
++    if (dawn_dxc_atl_dir != "") {
++      cflags_cc += [ "-imsvc" + dawn_dxc_atl_dir + "/include" ]
++      lib_dirs = [ dawn_dxc_atl_dir + "/lib/x64" ]
++    }
+     if (!is_clang) {
+       cflags_cc += [
+         "/Zc:twoPhase-",  # DXC source relies on MSVC's non-conforming
